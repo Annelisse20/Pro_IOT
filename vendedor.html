@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Estación - Gasolina IoT La Paz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+        
+        .dashboard-card {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .vehicle-category {
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .vehicle-category:hover {
+            background-color: #f8f9fa;
+            transform: scale(1.02);
+        }
+        
+        .critical-alert {
+            animation: pulse 2s infinite;
+        }
+        
+        .sale-item {
+            border-left: 4px solid #27ae60;
+        }
+        
+        .sale-item-return {
+            border-left: 4px solid #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0% { background-color: #fff; }
+            50% { background-color: #ffe6e6; }
+            100% { background-color: #fff; }
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: var(--primary);
+            color: white;
+            border: none;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi-fuel-pump-fill me-2"></i>
+                Gasolina IoT - Panel Control La Paz
+            </span>
+            <div class="d-flex">
+                <span class="navbar-text me-3">
+                    <i class="bi-wifi text-success"></i>
+                    Conectado
+                </span>
+                <span class="navbar-text">
+                    <i class="bi-clock"></i>
+                    <span id="live-time">10:30:45</span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <div class="row">
+            <!-- Panel Principal -->
+            <div class="col-lg-8">
+                <!-- Tarjeta de Estado Principal -->
+                <div class="card dashboard-card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-speedometer2 me-2"></i>
+                            YPFB - Calacoto - Surtidor #1
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between mb-3">
+                                    <span class="text-muted">Nivel Actual:</span>
+                                    <span class="fw-bold fs-4 text-primary" id="current-level">68%</span>
+                                </div>
+                                <div class="progress mb-4" style="height: 25px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: 68%;" id="level-bar">
+                                        680 Litros
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Vacío</small>
+                                    <small class="text-muted">Capacidad: 1000L</small>
+                                    <small class="text-muted">Lleno</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6 text-center">
+                                <div class="display-1 fw-bold text-primary mb-0" id="liters-display">680</div>
+                                <div class="text-muted">Litros Disponibles</div>
+                                <div class="mt-3">
+                                    <span class="badge bg-success fs-6" id="status-badge">
+                                        <i class="bi-check-circle me-1"></i>
+                                        NORMAL
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sistema de Ventas -->
+                <div class="card dashboard-card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-cash-coin me-2"></i>
+                            Sistema de Ventas - YPFB Calacoto
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs mb-4" id="salesTabs">
+                            <li class="nav-item">
+                                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#newSale">
+                                    Nueva Venta
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#quickSale">
+                                    Venta Rápida
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#salesHistory">
+                                    Historial
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            <!-- Nueva Venta -->
+                            <div class="tab-pane fade show active" id="newSale">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tipo de Vehículo</label>
+                                        <select class="form-select" id="vehicleType">
+                                            <option value="">Seleccionar...</option>
+                                            <option value="moto">Moto</option>
+                                            <option value="compacto">Auto Compacto</option>
+                                            <option value="sedan">Sedán</option>
+                                            <option value="suv">SUV 4x4</option>
+                                            <option value="pickup">Pickup</option>
+                                            <option value="van">Van/Micro</option>
+                                            <option value="otro">Otro</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Tipo de Combustible</label>
+                                        <select class="form-select" id="fuelType">
+                                            <option value="gasolina_special">Gasolina Special - Bs 7.89</option>
+                                            <option value="gasolina_regular">Gasolina Regular - Bs 6.45</option>
+                                            <option value="diesel">Diesel - Bs 5.90</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Monto (Bs)</label>
+                                        <input type="number" class="form-control" id="saleAmount" placeholder="0.00" step="0.01">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Litros</label>
+                                        <input type="number" class="form-control" id="saleLiters" placeholder="0.00" step="0.01">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Placa (Opcional)</label>
+                                        <input type="text" class="form-control" id="vehiclePlate" placeholder="ABC-123">
+                                    </div>
+                                    <div class="col-12">
+                                        <button class="btn btn-success w-100" onclick="procesarVenta()">
+                                            <i class="bi-check-circle me-2"></i>
+                                            Procesar Venta
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Venta Rápida -->
+                            <div class="tab-pane fade" id="quickSale">
+                                <div class="row g-2">
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-primary w-100 h-100" onclick="ventaRapida(50, 'gasolina_special')">
+                                            <div class="fs-4">Bs 50</div>
+                                            <small>Gasolina Special</small>
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-primary w-100 h-100" onclick="ventaRapida(100, 'gasolina_special')">
+                                            <div class="fs-4">Bs 100</div>
+                                            <small>Gasolina Special</small>
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-success w-100 h-100" onclick="ventaRapida(50, 'diesel')">
+                                            <div class="fs-4">Bs 50</div>
+                                            <small>Diesel</small>
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-success w-100 h-100" onclick="ventaRapida(100, 'diesel')">
+                                            <div class="fs-4">Bs 100</div>
+                                            <small>Diesel</small>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-12">
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="quickAmount" placeholder="Monto personalizado">
+                                            <select class="form-select" id="quickFuelType" style="max-width: 200px;">
+                                                <option value="gasolina_special">Gasolina Special</option>
+                                                <option value="gasolina_regular">Gasolina Regular</option>
+                                                <option value="diesel">Diesel</option>
+                                            </select>
+                                            <button class="btn btn-primary" onclick="ventaPersonalizada()">
+                                                Vender
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Historial de Ventas -->
+                            <div class="tab-pane fade" id="salesHistory">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="mb-0">Ventas del Día</h6>
+                                    <div class="btn-group">
+                                        <button class="btn btn-sm btn-outline-secondary">Hoy</button>
+                                        <button class="btn btn-sm btn-outline-secondary">Semana</button>
+                                        <button class="btn btn-sm btn-outline-secondary">Mes</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Hora</th>
+                                                <th>Combustible</th>
+                                                <th>Litros</th>
+                                                <th>Monto</th>
+                                                <th>Vehículo</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="salesTableBody">
+                                            <!-- Las ventas se cargan dinámicamente -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-md-4">
+                                        <div class="card bg-light">
+                                            <div class="card-body text-center p-2">
+                                                <div class="text-success fw-bold">Bs 1,250.50</div>
+                                                <small>Total del Día</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card bg-light">
+                                            <div class="card-body text-center p-2">
+                                                <div class="text-primary fw-bold">185.5 L</div>
+                                                <small>Litros Vendidos</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card bg-light">
+                                            <div class="card-body text-center p-2">
+                                                <div class="text-info fw-bold">24</div>
+                                                <small>Ventas Realizadas</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estimación por Categorías -->
+                <div class="card dashboard-card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-car-front-fill me-2"></i>
+                            Estimación de Vehículos Atendibles - YPFB Calacoto
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3" id="vehicle-categories">
+                            <!-- Las categorías se cargan dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Lateral -->
+            <div class="col-lg-4">
+                <!-- Resumen de Ventas -->
+                <div class="card dashboard-card mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-graph-up me-2"></i>
+                            Resumen de Ventas
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <div class="fw-bold text-success fs-5">Bs 1,250</div>
+                                <small class="text-muted">Hoy</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-primary fs-5">185 L</div>
+                                <small class="text-muted">Litros</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-info fs-5">24</div>
+                                <small class="text-muted">Ventas</small>
+                            </div>
+                        </div>
+                        <div class="list-group list-group-flush" id="sales-summary">
+                            <div class="list-group-item d-flex justify-content-between px-0">
+                                <span>Gasolina Special</span>
+                                <span class="fw-bold">Bs 850.00</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between px-0">
+                                <span>Gasolina Regular</span>
+                                <span class="fw-bold">Bs 250.50</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between px-0">
+                                <span>Diesel</span>
+                                <span class="fw-bold">Bs 150.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alertas -->
+                <div class="card dashboard-card mb-4">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-exclamation-triangle-fill me-2"></i>
+                            Sistema de Alertas - La Paz
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-success d-flex align-items-center">
+                            <i class="bi-check-circle-fill me-2 fs-5"></i>
+                            <div>
+                                <strong>Sistema Operativo</strong>
+                                <div class="small">Todos los sensores funcionando</div>
+                            </div>
+                        </div>
+                        <div id="alerts-container">
+                            <!-- Alertas dinámicas -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ventas Recientes -->
+                <div class="card dashboard-card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi-clock-history me-2"></i>
+                            Ventas Recientes
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush" id="recent-sales">
+                            <!-- Ventas recientes dinámicas -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación -->
+    <div class="modal fade" id="saleConfirmModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="bi-check-circle me-2"></i>
+                        Venta Procesada
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="display-6 text-success mb-3">
+                        <i class="bi-check-circle-fill"></i>
+                    </div>
+                    <h5>Venta Registrada Exitosamente</h5>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <strong>Monto:</strong>
+                            <div class="fs-5 text-success" id="confirmAmount">Bs 0.00</div>
+                        </div>
+                        <div class="col-6">
+                            <strong>Litros:</strong>
+                            <div class="fs-5 text-primary" id="confirmLiters">0.00 L</div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <strong>Combustible:</strong>
+                        <div id="confirmFuel">Gasolina Special</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button class="btn btn-success" onclick="imprimirTicket()">
+                        <i class="bi-printer me-2"></i>
+                        Imprimir Ticket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Precios de combustibles en Bolivia
+        const fuelPrices = {
+            "gasolina_special": 7.89,
+            "gasolina_regular": 6.45,
+            "diesel": 5.90
+        };
+
+        // Datos de la estación
+        const stationData = {
+            litrosDisponibles: 680,
+            nivelPorcentaje: 68,
+            categorias: [
+                { id: "moto", nombre: "Motos", capacidad: 15, consumo: 12, estimados: 56, icono: "🚗", color: "#27ae60" },
+                { id: "compacto", nombre: "Autos Compactos", capacidad: 40, consumo: 30, estimados: 22, icono: "🚙", color: "#3498db" },
+                { id: "sedan", nombre: "Sedanes", capacidad: 55, consumo: 45, estimados: 15, icono: "🚗", color: "#9b59b6" },
+                { id: "suv", nombre: "SUVs 4x4", capacidad: 70, consumo: 60, estimados: 11, icono: "🚙", color: "#e67e22" },
+                { id: "pickup", nombre: "Pickups", capacidad: 80, consumo: 65, estimados: 10, icono: "🛻", color: "#e74c3c" },
+                { id: "van", nombre: "Vans/Micros", capacidad: 90, consumo: 75, estimados: 9, icono: "🚐", color: "#34495e" }
+            ],
+            ventas: [
+                { id: 1, hora: "10:25", combustible: "Gasolina Special", litros: 12.5, monto: 98.63, vehiculo: "Moto", placa: "ABC-123" },
+                { id: 2, hora: "10:15", combustible: "Diesel", litros: 25.4, monto: 149.86, vehiculo: "Pickup", placa: "DEF-456" },
+                { id: 3, hora: "10:05", combustible: "Gasolina Regular", litros: 38.8, monto: 250.26, vehiculo: "Sedán", placa: "GHI-789" }
+            ]
+        };
+
+        // Funciones del sistema de ventas
+        function procesarVenta() {
+            const vehicleType = document.getElementById('vehicleType').value;
+            const fuelType = document.getElementById('fuelType').value;
+            const amount = parseFloat(document.getElementById('saleAmount').value);
+            const liters = parseFloat(document.getElementById('saleLiters').value);
+            const plate = document.getElementById('vehiclePlate').value;
+
+            if (!vehicleType || (!amount && !liters)) {
+                alert('Por favor complete los campos requeridos');
+                return;
+            }
+
+            let finalLiters = liters;
+            let finalAmount = amount;
+
+            // Calcular litros si se ingresó monto
+            if (amount && !liters) {
+                finalLiters = amount / fuelPrices[fuelType];
+            }
+            // Calcular monto si se ingresaron litros
+            else if (liters && !amount) {
+                finalAmount = liters * fuelPrices[fuelType];
+            }
+
+            // Validar que no exceda el stock disponible
+            if (finalLiters > stationData.litrosDisponibles) {
+                alert('No hay suficiente combustible disponible');
+                return;
+            }
+
+            // Crear objeto de venta
+            const nuevaVenta = {
+                id: Date.now(),
+                hora: new Date().toLocaleTimeString('es-BO', { hour12: false, hour: '2-digit', minute: '2-digit' }),
+                combustible: getFuelName(fuelType),
+                litros: finalLiters.toFixed(2),
+                monto: finalAmount.toFixed(2),
+                vehiculo: getVehicleName(vehicleType),
+                placa: plate
+            };
+
+            // Agregar a las ventas
+            stationData.ventas.unshift(nuevaVenta);
+
+            // Actualizar inventario
+            stationData.litrosDisponibles -= finalLiters;
+            stationData.nivelPorcentaje = (stationData.litrosDisponibles / 1000) * 100;
+
+            // Recalcular estimaciones
+            stationData.categorias.forEach(cat => {
+                cat.estimados = Math.floor(stationData.litrosDisponibles / (cat.consumo * 0.7));
+            });
+
+            // Mostrar confirmación
+            document.getElementById('confirmAmount').textContent = 'Bs ' + finalAmount.toFixed(2);
+            document.getElementById('confirmLiters').textContent = finalLiters.toFixed(2) + ' L';
+            document.getElementById('confirmFuel').textContent = getFuelName(fuelType);
+
+            const modal = new bootstrap.Modal(document.getElementById('saleConfirmModal'));
+            modal.show();
+
+            // Actualizar interfaz
+            actualizarInterfaz();
+            limpiarFormulario();
+        }
+
+        function ventaRapida(monto, tipoCombustible) {
+            const liters = monto / fuelPrices[tipoCombustible];
+            
+            if (liters > stationData.litrosDisponibles) {
+                alert('No hay suficiente combustible disponible');
+                return;
+            }
+
+            const nuevaVenta = {
+                id: Date.now(),
+                hora: new Date().toLocaleTimeString('es-BO', { hour12: false, hour: '2-digit', minute: '2-digit' }),
+                combustible: getFuelName(tipoCombustible),
+                litros: liters.toFixed(2),
+                monto: monto.toFixed(2),
+                vehiculo: "Venta Rápida",
+                placa: ""
+            };
+
+            stationData.ventas.unshift(nuevaVenta);
+            stationData.litrosDisponibles -= liters;
+            stationData.nivelPorcentaje = (stationData.litrosDisponibles / 1000) * 100;
+
+            // Actualizar estimaciones
+            stationData.categorias.forEach(cat => {
+                cat.estimados = Math.floor(stationData.litrosDisponibles / (cat.consumo * 0.7));
+            });
+
+            document.getElementById('confirmAmount').textContent = 'Bs ' + monto.toFixed(2);
+            document.getElementById('confirmLiters').textContent = liters.toFixed(2) + ' L';
+            document.getElementById('confirmFuel').textContent = getFuelName(tipoCombustible);
+
+            const modal = new bootstrap.Modal(document.getElementById('saleConfirmModal'));
+            modal.show();
+
+            actualizarInterfaz();
+        }
+
+        function ventaPersonalizada() {
+            const monto = parseFloat(document.getElementById('quickAmount').value);
+            const tipoCombustible = document.getElementById('quickFuelType').value;
+
+            if (!monto || monto <= 0) {
+                alert('Ingrese un monto válido');
+                return;
+            }
+
+            ventaRapida(monto, tipoCombustible);
+            document.getElementById('quickAmount').value = '';
+        }
+
+        function getFuelName(fuelType) {
+            const names = {
+                "gasolina_special": "Gasolina Special",
+                "gasolina_regular": "Gasolina Regular",
+                "diesel": "Diesel"
+            };
+            return names[fuelType] || fuelType;
+        }
+
+        function getVehicleName(vehicleType) {
+            const names = {
+                "moto": "Moto",
+                "compacto": "Auto Compacto",
+                "sedan": "Sedán",
+                "suv": "SUV 4x4",
+                "pickup": "Pickup",
+                "van": "Van/Micro",
+                "otro": "Otro"
+            };
+            return names[vehicleType] || vehicleType;
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('saleAmount').value = '';
+            document.getElementById('saleLiters').value = '';
+            document.getElementById('vehiclePlate').value = '';
+        }
+
+        function imprimirTicket() {
+            alert('Funcionalidad de impresión habilitada. Conectar con impresora térmica.');
+            // Aquí iría el código para conectar con impresora térmica
+        }
+
+        function anularVenta(ventaId) {
+            if (confirm('¿Está seguro de anular esta venta?')) {
+                const ventaIndex = stationData.ventas.findIndex(v => v.id === ventaId);
+                if (ventaIndex !== -1) {
+                    const venta = stationData.ventas[ventaIndex];
+                    
+                    // Restaurar inventario
+                    stationData.litrosDisponibles += parseFloat(venta.litros);
+                    stationData.nivelPorcentaje = (stationData.litrosDisponibles / 1000) * 100;
+                    
+                    // Recalcular estimaciones
+                    stationData.categorias.forEach(cat => {
+                        cat.estimados = Math.floor(stationData.litrosDisponibles / (cat.consumo * 0.7));
+                    });
+
+                    // Eliminar venta
+                    stationData.ventas.splice(ventaIndex, 1);
+                    
+                    actualizarInterfaz();
+                    alert('Venta anulada exitosamente');
+                }
+            }
+        }
+
+        function actualizarInterfaz() {
+            // Actualizar nivel principal
+            document.getElementById('current-level').textContent = stationData.nivelPorcentaje.toFixed(0) + '%';
+            document.getElementById('level-bar').style.width = stationData.nivelPorcentaje + '%';
+            document.getElementById('level-bar').textContent = stationData.litrosDisponibles.toFixed(0) + ' Litros';
+            document.getElementById('liters-display').textContent = stationData.litrosDisponibles.toFixed(0);
+
+            // Actualizar categorías
+            const categoriesContainer = document.getElementById('vehicle-categories');
+            categoriesContainer.innerHTML = stationData.categorias.map(cat => `
+                <div class="col-md-6">
+                    <div class="vehicle-category p-3 rounded" style="border-left-color: ${cat.color}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span style="font-size: 1.5rem">${cat.icono}</span>
+                                <h6 class="mb-1">${cat.nombre}</h6>
+                            </div>
+                            <span class="badge bg-primary fs-6">${cat.estimados}</span>
+                        </div>
+                        <div class="small text-muted">
+                            <div>Capacidad: ${cat.capacidad}L</div>
+                            <div>Consumo: ${cat.consumo}L</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Actualizar tabla de ventas
+            const salesTableBody = document.getElementById('salesTableBody');
+            salesTableBody.innerHTML = stationData.ventas.map(venta => `
+                <tr>
+                    <td>${venta.hora}</td>
+                    <td>${venta.combustible}</td>
+                    <td>${venta.litros} L</td>
+                    <td>Bs ${venta.monto}</td>
+                    <td>${venta.vehiculo}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="anularVenta(${venta.id})">
+                            <i class="bi-x-circle"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Actualizar ventas recientes
+            const recentSales = document.getElementById('recent-sales');
+            recentSales.innerHTML = stationData.ventas.slice(0, 5).map(venta => `
+                <div class="list-group-item sale-item">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">${venta.combustible}</h6>
+                        <small>${venta.hora}</small>
+                    </div>
+                    <p class="mb-1">${venta.litros} L - Bs ${venta.monto}</p>
+                    <small class="text-muted">${venta.vehiculo} ${venta.placa ? '- ' + venta.placa : ''}</small>
+                </div>
+            `).join('');
+
+            // Actualizar alertas
+            const alertsContainer = document.getElementById('alerts-container');
+            if (stationData.nivelPorcentaje < 15) {
+                alertsContainer.innerHTML = `
+                    <div class="alert alert-danger d-flex align-items-center">
+                        <i class="bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <div>
+                            <strong>Nivel Bajo - Solicitar Recarga</strong>
+                            <div class="small">Contactar a YPFB Central: (591) 2 2377717</div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('status-badge').className = 'badge bg-danger fs-6';
+                document.getElementById('status-badge').innerHTML = '<i class="bi-exclamation-triangle me-1"></i>ALERTA';
+            } else {
+                alertsContainer.innerHTML = `
+                    <div class="alert alert-info d-flex align-items-center">
+                        <i class="bi-info-circle-fill me-2 fs-5"></i>
+                        <div>
+                            <strong>Nivel Óptimo</strong>
+                            <div class="small">Stock suficiente para las próximas horas</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Actualizar hora en tiempo real
+        function actualizarHora() {
+            const now = new Date();
+            document.getElementById('live-time').textContent = 
+                now.toLocaleTimeString('es-BO', { hour12: false });
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            actualizarInterfaz();
+            actualizarHora();
+            setInterval(actualizarHora, 1000);
+        });
+    </script>
+</body>
+</html>

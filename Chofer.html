@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gasolina Disponible - La Paz Bolivia</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-warning: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .hero-section {
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: 0 0 30px 30px;
+        }
+        
+        .station-card {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .station-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+        
+        .category-badge {
+            font-size: 0.8rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+        }
+        
+        .availability-high { background: var(--gradient-success); }
+        .availability-medium { background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%); }
+        .availability-low { background: var(--gradient-warning); }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .vehicle-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .la-paz-flag {
+            background: linear-gradient(90deg, #D52B1E 33%, #F9E300 33%, #F9E300 66%, #007934 66%);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Hero -->
+    <div class="hero-section py-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="display-6 fw-bold mb-0">
+                        <i class="bi-fuel-pump"></i>
+                        Gasolina Disponible - La Paz
+                    </h1>
+                    <p class="mb-0 opacity-75">Encuentra combustible en tiempo real</p>
+                </div>
+                <div class="col-auto">
+                    <div class="la-paz-flag rounded-pill px-3 py-2 text-dark">
+                        <i class="bi-geo-alt-fill me-2"></i>
+                        La Paz, Bolivia
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-4">
+        <!-- Selector de Zona -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card station-card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi-map me-2"></i>
+                            Selecciona tu Zona en La Paz
+                        </h5>
+                        <div class="row g-2">
+                            <div class="col-md-8">
+                                <select class="form-select" id="zone-selector">
+                                    <option value="centro">Centro - Sopocachi</option>
+                                    <option value="sur">Zona Sur - Calacoto</option>
+                                    <option value="norte">Zona Norte - Villa Fatima</option>
+                                    <option value="este">El Alto</option>
+                                    <option value="oeste">Miraflores - San Pedro</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-primary w-100" id="btn-search">
+                                    <i class="bi-search me-2"></i>
+                                    Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estaciones Disponibles -->
+        <div class="row" id="stations-container">
+            <!-- Las estaciones se cargan dinámicamente -->
+        </div>
+
+        <!-- Información Importante -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="alert alert-info d-flex align-items-center">
+                    <i class="bi-info-circle-fill me-3 fs-4"></i>
+                    <div>
+                        <h6 class="alert-heading mb-1">Información Importante - YPFB</h6>
+                        <p class="mb-0 small">
+                            La disponibilidad se actualiza en tiempo real. No se aceptan reservas. 
+                            Horario de atención: 6:00 AM - 10:00 PM. Teléfono emergencias: (591) 2 2377717
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalle de Estación -->
+    <div class="modal fade" id="stationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="stationModalTitle">
+                        <i class="bi-fuel-pump me-2"></i>
+                        Detalle de Estación
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="stationModalBody">
+                    <!-- Contenido dinámico -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Datos reales de estaciones en La Paz, Bolivia
+        const stationsData = [
+            {
+                id: 1,
+                nombre: "YPFB Calacoto",
+                direccion: "Av. Ballivián esq. Calle 15, Calacoto",
+                distancia: "2.3 km",
+                litrosDisponibles: 680,
+                nivel: 68,
+                surtidores: [1, 2, 3],
+                categorias: [
+                    { nombre: "Motos", estimados: 56, icono: "🚗", color: "success" },
+                    { nombre: "Autos Compactos", estimados: 22, icono: "🚙", color: "primary" },
+                    { nombre: "SUVs 4x4", estimados: 11, icono: "🚙", color: "warning" },
+                    { nombre: "Pickups", estimados: 10, icono: "🛻", color: "danger" }
+                ],
+                ultimaActualizacion: "Hace 2 min",
+                disponibilidad: "high",
+                horario: "6:00 AM - 10:00 PM",
+                telefono: "(591) 2 2377720"
+            },
+            {
+                id: 2,
+                nombre: "YPFB Sopocachi",
+                direccion: "Av. 6 de Agosto esq. Pedro Salazar, Sopocachi",
+                distancia: "1.5 km",
+                litrosDisponibles: 420,
+                nivel: 42,
+                surtidores: [1, 2],
+                categorias: [
+                    { nombre: "Motos", estimados: 35, icono: "🚗", color: "success" },
+                    { nombre: "Autos Compactos", estimados: 14, icono: "🚙", color: "primary" },
+                    { nombre: "SUVs 4x4", estimados: 7, icono: "🚙", color: "warning" }
+                ],
+                ultimaActualizacion: "Hace 5 min",
+                disponibilidad: "medium",
+                horario: "6:00 AM - 10:00 PM",
+                telefono: "(591) 2 2377730"
+            },
+            {
+                id: 3,
+                nombre: "YPFB El Alto",
+                direccion: "Av. Juan Pablo II, Ciudad Satélite, El Alto",
+                distancia: "8.7 km",
+                litrosDisponibles: 890,
+                nivel: 89,
+                surtidores: [1, 2, 3, 4],
+                categorias: [
+                    { nombre: "Motos", estimados: 74, icono: "🚗", color: "success" },
+                    { nombre: "Autos Compactos", estimados: 29, icono: "🚙", color: "primary" },
+                    { nombre: "SUVs 4x4", estimados: 14, icono: "🚙", color: "warning" },
+                    { nombre: "Micros", estimados: 11, icono: "🚐", color: "info" }
+                ],
+                ultimaActualizacion: "Hace 1 min",
+                disponibilidad: "high",
+                horario: "24 Horas",
+                telefono: "(591) 2 2377740"
+            },
+            {
+                id: 4,
+                nombre: "YPFB Miraflores",
+                direccion: "Av. 6 de Agosto esq. Belisario Salinas, Miraflores",
+                distancia: "3.1 km",
+                litrosDisponibles: 150,
+                nivel: 15,
+                surtidores: [1, 2],
+                categorias: [
+                    { nombre: "Motos", estimados: 12, icono: "🚗", color: "success" },
+                    { nombre: "Autos Compactos", estimados: 5, icono: "🚙", color: "primary" },
+                    { nombre: "SUVs 4x4", estimados: 2, icono: "🚙", color: "warning" }
+                ],
+                ultimaActualizacion: "Hace 3 min",
+                disponibilidad: "low",
+                horario: "6:00 AM - 10:00 PM",
+                telefono: "(591) 2 2377750"
+            },
+            {
+                id: 5,
+                nombre: "YPFB Villa Fátima",
+                direccion: "Av. Las Américas, Villa Fátima",
+                distancia: "4.5 km",
+                litrosDisponibles: 320,
+                nivel: 32,
+                surtidores: [1, 2, 3],
+                categorias: [
+                    { nombre: "Motos", estimados: 26, icono: "🚗", color: "success" },
+                    { nombre: "Autos Compactos", estimados: 10, icono: "🚙", color: "primary" },
+                    { nombre: "SUVs 4x4", estimados: 5, icono: "🚙", color: "warning" },
+                    { nombre: "Pickups", estimados: 4, icono: "🛻", color: "danger" }
+                ],
+                ultimaActualizacion: "Hace 4 min",
+                disponibilidad: "medium",
+                horario: "6:00 AM - 10:00 PM",
+                telefono: "(591) 2 2377760"
+            }
+        ];
+
+        function cargarEstaciones() {
+            const container = document.getElementById('stations-container');
+            container.innerHTML = stationsData.map(station => `
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card station-card h-100" onclick="mostrarDetalleEstacion(${station.id})">
+                        <div class="card-header bg-transparent border-0 pb-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">${station.nombre}</h6>
+                                    <p class="text-muted small mb-2">
+                                        <i class="bi-geo-alt me-1"></i>${station.direccion}
+                                    </p>
+                                </div>
+                                <span class="badge availability-${station.disponibilidad} text-white">
+                                    ${station.distancia}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body pt-0">
+                            <!-- Indicador de nivel -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small class="text-muted">Disponibilidad</small>
+                                    <small class="fw-bold">${station.litrosDisponibles}L (${station.nivel}%)</small>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar ${getProgressBarClass(station.nivel)}" 
+                                         style="width: ${station.nivel}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Vehículos estimados -->
+                            <div class="row g-2 text-center">
+                                ${station.categorias.slice(0, 4).map(cat => `
+                                    <div class="col-6">
+                                        <div class="border rounded p-2">
+                                            <div class="vehicle-icon">${cat.icono}</div>
+                                            <div class="fw-bold fs-5">${cat.estimados}</div>
+                                            <small class="text-muted">${cat.nombre.split(' ')[0]}</small>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="bi-clock me-1"></i>
+                                    ${station.ultimaActualizacion}
+                                </small>
+                                ${station.disponibilidad === 'low' ? `
+                                    <span class="badge bg-danger pulse-animation">
+                                        <i class="bi-exclamation-triangle me-1"></i>
+                                        Poco Stock
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getProgressBarClass(nivel) {
+            if (nivel >= 30) return 'bg-success';
+            if (nivel >= 15) return 'bg-warning';
+            return 'bg-danger';
+        }
+
+        function mostrarDetalleEstacion(stationId) {
+            const station = stationsData.find(s => s.id === stationId);
+            const modalTitle = document.getElementById('stationModalTitle');
+            const modalBody = document.getElementById('stationModalBody');
+
+            modalTitle.innerHTML = `
+                <i class="bi-fuel-pump me-2"></i>
+                ${station.nombre}
+            `;
+
+            modalBody.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <div class="display-4 fw-bold text-primary">${station.litrosDisponibles}</div>
+                                <div class="text-muted">Litros Disponibles</div>
+                                <div class="mt-3">
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar ${getProgressBarClass(station.nivel)}" 
+                                             style="width: ${station.nivel}%">
+                                            ${station.nivel}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi-info-circle me-2"></i>
+                                    Información YPFB
+                                </h6>
+                                <p class="mb-2">
+                                    <i class="bi-geo-alt me-2"></i>
+                                    ${station.direccion}
+                                </p>
+                                <p class="mb-2">
+                                    <i class="bi-signpost me-2"></i>
+                                    ${station.distancia} de tu ubicación
+                                </p>
+                                <p class="mb-2">
+                                    <i class="bi-clock me-2"></i>
+                                    Horario: ${station.horario}
+                                </p>
+                                <p class="mb-0">
+                                    <i class="bi-telephone me-2"></i>
+                                    ${station.telefono}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h6 class="mb-3">
+                            <i class="bi-car-front me-2"></i>
+                            Vehículos que pueden atenderse
+                        </h6>
+                        <div class="row g-3">
+                            ${station.categorias.map(cat => `
+                                <div class="col-sm-6 col-lg-4">
+                                    <div class="card text-center h-100">
+                                        <div class="card-body">
+                                            <div style="font-size: 2rem">${cat.icono}</div>
+                                            <h5 class="card-title mt-2">${cat.estimados}</h5>
+                                            <p class="card-text small text-muted">${cat.nombre}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="alert alert-warning">
+                            <i class="bi-exclamation-triangle me-2"></i>
+                            <strong>Importante:</strong> La disponibilidad es en tiempo real y está sujeta a cambio. 
+                            No se aceptan reservas. Precios regulados por el Gobierno de Bolivia.
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const modal = new bootstrap.Modal(document.getElementById('stationModal'));
+            modal.show();
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarEstaciones();
+            
+            // Simular búsqueda por zona
+            document.getElementById('btn-search').addEventListener('click', function() {
+                const zona = document.getElementById('zone-selector').value;
+                let mensaje = "";
+                
+                switch(zona) {
+                    case "centro":
+                        mensaje = "Buscando en Centro - Sopocachi...";
+                        break;
+                    case "sur":
+                        mensaje = "Buscando en Zona Sur - Calacoto...";
+                        break;
+                    case "norte":
+                        mensaje = "Buscando en Zona Norte - Villa Fatima...";
+                        break;
+                    case "este":
+                        mensaje = "Buscando en El Alto...";
+                        break;
+                    case "oeste":
+                        mensaje = "Buscando en Miraflores - San Pedro...";
+                        break;
+                }
+                
+                alert(mensaje);
+            });
+        });
+    </script>
+</body>
+</html>
